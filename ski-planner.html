@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ski-day planner</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #eaf2f7;
+  color: #16293b;
+  font: 16px/1.5 system-ui,sans-serif;
+}
+main {
+  max-width: 1060px;
+  margin: auto;
+  padding: 26px clamp(16px,4vw,44px);
+}
+a {
+  color: #174e74;
+}
+.heading {
+  padding: 12px 0 8px;
+}
+.heading p:first-child {
+  letter-spacing: .15em;
+  font-size: .73rem;
+  font-weight: 750;
+  color: #325872;
+}
+h1,h2,h3 {
+  font-family: Georgia,serif;
+  line-height: 1.1;
+}
+h1 {
+  font-size: clamp(44px,7vw,76px);
+  margin: 8px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 18px;
+}
+form,section {
+  background: white;
+  border: 1px solid #c6d4dd;
+  border-radius: 12px;
+  padding: 16px 22px;
+}
+h2 {
+  margin: 6px 0 14px;
+}
+form label {
+  display: block;
+  font-weight: 650;
+  margin-top: 12px;
+}
+select,button {
+  width: 100%;
+  font: inherit;
+  border-radius: 6px;
+  padding: 8px;
+  border: 1px solid #99adbd;
+}
+select {
+  background: white;
+  color: inherit;
+}
+button {
+  margin-top: 16px;
+  cursor: pointer;
+  background: #194d70;
+  color: white;
+  font-weight: 650;
+}
+ol {
+  padding-left: 20px;
+}
+li {
+  margin: 7px 0;
+}
+#kit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 16px;
+}
+#kit label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+#progress,.note {
+  font-size: .9rem;
+  color: #39536a;
+}
+@media(max-width:650px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+.page-links { --nav-active: #194d70; }
+
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.page-links a {
+  display: inline-block;
+  padding: 5px 11px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: .875rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.page-links a:hover,
+.page-links a:focus-visible {
+  text-decoration: underline;
+}
+.page-links a[aria-current="page"] {
+  background: var(--nav-active);
+  color: white;
+  border-color: var(--nav-active);
+}
+</style>
+</head>
+<body>
+<main><nav class="page-links" aria-label="Website pages">
+  <a href="index.html">Home &amp; Résumé</a>
+  <a href="scratch.html">Skiing at Alta</a>
+  <a href="ski-planner.html" aria-current="page">Ski-day planner</a>
+</nav><div class="heading"><p>ALTA SKIING</p>
+<h1>Ski-day planner</h1><p>Set your skill level, time on the mountain, and weather. Build a sample itinerary and check off what you’ve packed.</p></div><div class="grid">
+<form id="planner">
+<h2>Your day</h2><label for="level">Skill level</label><select id="level"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select><label for="duration">Time on the mountain</label><select id="duration"><option value="short">Two hours</option><option value="half" selected>Half day</option><option value="full">Full day</option></select><label for="weather">Expected weather</label><select id="weather"><option value="clear">Clear skies</option><option value="snow" selected>Snowing</option><option value="cold">Very cold</option></select><button>Build my plan</button>
+</form>
+<section aria-live="polite">
+<h2 id="plan-title">Your itinerary</h2>
+<ol id="itinerary">
+</ol>
+<h3>Packing checklist</h3><div id="kit"></div><p id="progress" role="status"></p>
+</section></div><p class="note">Sample itinerary. Check posted trail ratings and current mountain conditions before skiing.</p>
+</main>
+<script>
+const terrain = {
+  Beginner: "Practice turns on an open beginner run.",
+  Intermediate: "Choose an open, groomed intermediate run you’re comfortable skiing.",
+  Advanced: "Choose open terrain within your ability and adjust for visibility."
+};
+const schedules = {
+  short: ["First 30 minutes", "Next 60 minutes", "Final 30 minutes"],
+  half: ["First 45 minutes", "Next 90 minutes", "Second half"],
+  full: ["Morning warm-up", "Late morning", "After lunch"]
+};
+const weatherKit = {clear:"Sunscreen", snow:"Low-light goggles", cold:"Spare warm layer"};
+const form = document.querySelector("#planner");
+const itinerary = document.querySelector("#itinerary");
+const kit = document.querySelector("#kit");
+const progress = document.querySelector("#progress");
+const checkedItems = new Set();
+
+function updateProgress() {
+  const boxes = [...kit.querySelectorAll("input")];
+  progress.textContent = boxes.filter(box => box.checked).length + " of " + boxes.length + " items packed";
+}
+
+function renderPlan() {
+  const level = document.querySelector("#level").value;
+  const duration = document.querySelector("#duration").value;
+  const weather = document.querySelector("#weather").value;
+  const steps = ["Start on an easy run and get comfortable with the conditions.", terrain[level],
+    weather === "clear" ? "Take a water break, then repeat a favorite run." :
+    "Take an indoor break. Recheck visibility and conditions before heading back out."];
+  document.querySelector("#plan-title").textContent = level + " itinerary";
+  itinerary.replaceChildren(...steps.map((step, index) => {
+    const item = document.createElement("li");
+    const time = document.createElement("strong");
+    time.textContent = schedules[duration][index];
+    item.append(time, document.createTextNode(" — " + step));
+    return item;
+  }));
+  kit.replaceChildren(...["Helmet", "Gloves", "Water", weatherKit[weather]].map(item => {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = checkedItems.has(item);
+    box.addEventListener("change", () => {
+      if (box.checked) checkedItems.add(item);
+      else checkedItems.delete(item);
+      updateProgress();
+    });
+    label.append(box, document.createTextNode(item));
+    return label;
+  }));
+  updateProgress();
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  renderPlan();
+});
+renderPlan();
+</script>
+</body></html>
