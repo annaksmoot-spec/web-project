@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly Reset Planner</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#fff1f3;
+  --cream:#fffaf0;
+  --ink:#233e33;
+  --green:#315745;
+  --deep:#254737;
+  --pink:#f5c5d2;
+  --line:#dabfba;
+  --secondary:#4e6156;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font:16px/1.5 system-ui,sans-serif;
+}
+.hero{
+  padding:35px 22px;
+  background:repeating-linear-gradient(90deg,#f3bfce 0 24px,#fff8ed 24px 29px,#38604c 29px 53px,#fff8ed 53px 58px);
+  border-top:8px solid var(--deep);
+  border-bottom:5px double var(--deep);
+}
+.hero-frame{
+  max-width:690px;
+  margin:auto;
+  padding:22px 23px 26px;
+  text-align:center;
+  background:var(--cream);
+  border:1px solid var(--green);
+  outline:5px solid var(--cream);
+  outline-offset:0;
+  box-shadow:0 0 0 6px #b38e81,0 10px 22px #23423525;
+}
+.hero p{max-width:470px;margin:8px auto 0;color:var(--secondary)}
+main{max-width:1160px;margin:auto;padding:27px 22px 54px}
+h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.1}
+h1{margin:0;font-size:clamp(42px,8vw,76px);letter-spacing:-.055em}
+h2{font-size:31px;margin:0 0 14px;letter-spacing:-.025em}
+h3{font-size:22px;margin:0 0 8px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:17px;align-items:start}
+.panel{background:var(--cream);border:1px solid var(--line);border-radius:5px;padding:20px;min-width:0;box-shadow:0 3px 0 #9c5e5b12}
+.panel:first-child{border-top:5px solid #cf8c9d}
+.panel:last-child{border-top:5px solid var(--green)}
+label{font-weight:650}
+textarea,input{font:inherit;color:inherit;background:#fffdfa;border:1px solid #a79c8d;border-radius:6px;padding:7px 9px;accent-color:var(--deep)}
+textarea::placeholder{color:#657168}
+textarea{display:block;width:100%;resize:vertical;margin:7px 0}
+textarea[hidden]{display:none}
+small,.hint{display:block;color:var(--secondary);font-size:.84rem;margin:4px 0 12px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0 14px}
+.days label{font-size:.75rem;text-align:center}.days input{width:100%;padding:5px 1px;text-align:center;font-size:.85rem}
+.buttons{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+button{font:inherit;font-size:.88rem;font-weight:700;border:1px solid #a35d72;color:var(--deep);background:#f9d9e1;border-radius:999px;padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){background:#f4bccd}
+button.primary{background:var(--green);color:white;border-color:var(--green)}
+button.primary:hover{background:var(--deep)}
+button:disabled{opacity:.5;cursor:default}
+a{color:var(--deep);text-underline-offset:.18em}
+:focus-visible{outline:3px solid #9f3b65;outline-offset:2px}
+details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+summary{cursor:pointer;font-weight:700}
+.schedule{display:grid;gap:8px}
+.day,.backlog{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#fffdf8}
+.day header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.day header span{font-size:.8rem;color:var(--secondary)}
+.task{display:flex;gap:7px;align-items:baseline;margin:5px 0;font-size:.92rem;font-weight:500}
+.task input{flex:none}
+.task small{display:inline;margin:0 0 0 4px}
+.backlog{margin-top:12px;background:#fae2e8}.backlog ul{margin:5px 0;padding-left:19px}
+#calendar-controls{display:flex;flex-wrap:wrap;align-items:end;gap:9px}
+#calendar-controls label{font-size:.83rem}
+#calendar-controls input{display:block;margin-top:3px}
+#status{font-size:.85rem;min-height:1.3em;color:var(--secondary)}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}main{padding-top:18px}.hero{padding:25px 19px}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-frame"><h1>Weekly Reset</h1><p>Fit school, Relief Society, and everyday responsibilities into the time you actually have.</p></div></header>
+<main>
+<div class="workspace">
+<section class="panel">
+<h2>Make room for your week</h2>
+<label for="notes">Brain dump</label>
+<textarea id="notes" rows="5" placeholder="What is due? What can wait? What could someone else help with?"></textarea>
+<div class="buttons"><button id="example" type="button">Load example week</button></div>
+<fieldset style="border:0;padding:0;margin:12px 0 0">
+<legend><strong>Available minutes after commitments</strong></legend>
+<div id="days" class="days"></div>
+<small>Enter 0 for days you want to protect. When life changes, update the minutes and replan.</small>
+</fieldset>
+<label for="tasks">Tasks to schedule</label>
+<textarea id="tasks" rows="6" spellcheck="false" placeholder="CFM assignment | 45 | Thu | School"></textarea>
+<small>One per line. Task | minutes | due day | category. Use Mon–Sun or Any. Categories are optional.</small>
+<div class="buttons"><button id="generate" class="primary" type="button">Generate Plan</button><button id="replan" type="button" disabled>Replan Week</button></div>
+<div id="status" role="status"></div>
+<details id="ai">
+<summary>Turn your notes into tasks with AI</summary>
+<p class="hint">Copy the prompt into ChatGPT, then paste its task list into Tasks to schedule. Review suggested durations and deadlines before generating.</p>
+<div class="buttons"><button id="prompt" type="button">Copy AI Prompt</button><a href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT</a></div>
+<textarea id="promptText" rows="7" readonly hidden aria-label="AI prompt"></textarea>
+<small>Use general descriptions for Relief Society work and keep personal details out of the prompt.</small>
+</details>
+</section>
+<section class="panel" aria-label="Weekly plan">
+<h2>Your plan</h2>
+<p class="hint" id="summary">Add tasks and set your time limits, or load the example week to try it.</p>
+<div id="schedule" class="schedule"></div><div id="backlog"></div>
+<details>
+<summary>Export to Apple Calendar</summary>
+<p class="hint">Choose the week's Monday and a start time for each day's task block. Events use your calendar's local time and do not check for conflicts.</p>
+<div id="calendar-controls">
+<label>Week starting Monday<input type="date" id="calendar-week" required></label>
+<label>Daily start time<input type="time" id="calendar-start" required value="18:00"></label>
+<button type="button" id="calendar-download" disabled>Download Calendar File</button>
+</div>
+<p id="calendar-status" class="hint" role="status"></p>
+</details>
+</section>
+</div>
+</main>
+<script>
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const get = id => document.getElementById(id);
+const node = (tag, text, className) => {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+};
+const minutes = days.map((day, index) => {
+  const label = node("label", day);
+  const input = node("input");
+  Object.assign(input, {type: "number", min: "0", max: "1440", step: "1", value: [60, 30, 15, 45, 45, 0, 20][index]});
+  label.append(input);
+  get("days").append(label);
+  return input;
+});
+const notes = get("notes");
+const taskInput = get("tasks");
+let previous = null;
+let completed = new Map();
+
+function parseTasks(value) {
+  const counts = new Map();
+  return value.split("\n").map(s => s.trim()).filter(Boolean).map((line, index) => {
+    const [title, rawMinutes, due = "Any", category = "Personal", ...extra] = line.split("|").map(part => part.trim());
+    const duration = Number(rawMinutes);
+    const dueIndex = days.findIndex(day => day.toLowerCase() === due.toLowerCase());
+    if (!title || !Number.isInteger(duration) || duration < 1 || duration > 1440 || (dueIndex < 0 && due.toLowerCase() !== "any") || extra.length) {
+      throw new Error("Task line " + (index + 1) + " needs a title, 1–1440 minutes, and Mon–Sun or Any as the due day.");
+    }
+    const signature = JSON.stringify([title, duration, dueIndex, category]);
+    const occurrence = (counts.get(signature) || 0) + 1;
+    counts.set(signature, occurrence);
+    return {id: signature + occurrence, title, duration, due: dueIndex < 0 ? 6 : dueIndex, category, index};
+  });
+}
+
+function makePlan(tasks, limits, finished) {
+  const cells = days.map((day, index) => ({day, limit: limits[index], used: 0, items: []}));
+  const placed = new Map();
+  const unscheduled = [];
+  for (const task of tasks) {
+    const day = finished.get(task.id);
+    if (day === undefined) continue;
+    cells[day].items.push(task);
+    cells[day].used += task.duration;
+    placed.set(task.id, day);
+  }
+  const pending = tasks.filter(task => !finished.has(task.id))
+    .sort((a, b) => a.due - b.due || a.index - b.index);
+  for (const task of pending) {
+    const day = cells.findIndex((cell, index) => index <= task.due && cell.used + task.duration <= cell.limit);
+    if (day < 0) {
+      unscheduled.push(task);
+      continue;
+    }
+    cells[day].items.push(task);
+    cells[day].used += task.duration;
+    placed.set(task.id, day);
+  }
+  return {cells, placed, unscheduled};
+}
+
+function render(plan) {
+  get("schedule").replaceChildren();
+  for (const [index, cell] of plan.cells.entries()) {
+    const card = node("article", "", "day");
+    const header = node("header");
+    header.append(node("h3", cell.day), node("span", cell.used + " / " + cell.limit + " min"));
+    card.append(header);
+    if (!cell.items.length) card.append(node("small", cell.limit ? "Time available" : "Protected time"));
+    for (const task of cell.items) {
+      const label = node("label", "", "task");
+      const check = node("input");
+      check.type = "checkbox";
+      check.checked = completed.has(task.id);
+      check.addEventListener("change", () => {
+        if (check.checked) completed.set(task.id, index);
+        else completed.delete(task.id);
+      });
+      const copy = node("span", task.title);
+      copy.append(node("small", task.duration + " min · " + (task.category || "Personal")));
+      label.append(check, copy);
+      card.append(label);
+    }
+    get("schedule").append(card);
+  }
+  const backlog = get("backlog");
+  backlog.replaceChildren();
+  if (plan.unscheduled.length) {
+    const card = node("div", "", "backlog");
+    card.append(node("h3", "Needs a decision"));
+    card.append(node("small", "Split the task, delegate it, or free up time before the deadline."));
+    const list = node("ul");
+    for (const task of plan.unscheduled) list.append(node("li", task.title + " · " + task.duration + " min"));
+    card.append(list);
+    backlog.append(card);
+  }
+}
+
+function run(replan) {
+  try {
+    const tasks = parseTasks(taskInput.value);
+    if (!tasks.length) throw new Error("Add at least one task or load the example week.");
+    const limits = minutes.map(input => {
+      if (!input.value || !input.validity.valid) throw new Error("Enter 0–1440 whole minutes for each day.");
+      return Number(input.value);
+    });
+    const ids = new Set(tasks.map(task => task.id));
+    const finished = replan ? new Map([...completed].filter(([id]) => ids.has(id))) : new Map();
+    const plan = makePlan(tasks, limits, finished);
+    const moved = replan ? tasks.filter(task => previous.placed.has(task.id) && plan.placed.has(task.id) && previous.placed.get(task.id) !== plan.placed.get(task.id)).length : 0;
+    completed = finished;
+    render(plan);
+    get("summary").textContent = plan.placed.size + " scheduled · " + plan.unscheduled.length + " need a decision";
+    get("status").textContent = replan ? "Week replanned. " + moved + " moved to another day. " + finished.size + " completed tasks kept." : "Plan generated. Check off tasks as you finish them.";
+    previous = plan;
+    get("replan").disabled = false;
+    get("calendar-download").disabled = false;
+    get("calendar-status").textContent = "";
+  } catch (error) {
+    get("status").textContent = error.message;
+  }
+}
+
+get("generate").addEventListener("click", () => run(false));
+get("replan").addEventListener("click", () => run(true));
+get("example").addEventListener("click", () => {
+  notes.value = "CFM is due Thursday. I need to outline it and revise my draft. Make Wednesday’s Relief Society presidency agenda and text someone about Sunday’s announcement. Pick up groceries by Friday. Keep Saturday open for family.";
+  taskInput.value = [
+    "Draft presidency agenda | 15 | Wed | Relief Society",
+    "Outline CFM assignment | 30 | Thu | School",
+    "Revise CFM draft | 30 | Thu | School",
+    "Pick up groceries | 35 | Fri | Personal",
+    "Ask someone to handle Sunday’s announcement | 10 | Sun | Relief Society"
+  ].join("\n");
+  [60, 30, 15, 45, 45, 0, 20].forEach((value, index) => { minutes[index].value = value; });
+  previous = null;
+  completed.clear();
+  get("schedule").replaceChildren();
+  get("backlog").replaceChildren();
+  get("summary").textContent = "Example ready. Select Generate Plan to schedule it.";
+  get("status").textContent = "";
+  get("replan").disabled = true;
+  get("calendar-download").disabled = true;
+  get("calendar-status").textContent = "";
+});
+
+
+const pad = value => String(value).padStart(2, "0");
+const localDate = date => date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+const currentMonday = new Date();
+currentMonday.setDate(currentMonday.getDate() - (currentMonday.getDay() + 6) % 7);
+get("calendar-week").value = localDate(currentMonday);
+
+function escapeCalendarText(value) {
+  return value.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([;,])/g, "\\$1");
+}
+
+function foldCalendarLine(line) {
+  const encoder = new TextEncoder();
+  let folded = "", bytes = 0;
+  for (const character of line) {
+    const width = encoder.encode(character).length;
+    if (bytes + width > 75) {
+      folded += "\r\n ";
+      bytes = 1;
+    }
+    folded += character;
+    bytes += width;
+  }
+  return folded;
+}
+
+function calendarExport(plan, finished, mondayText, timeText) {
+  const monday = new Date(mondayText + "T12:00:00");
+  if (!mondayText || Number.isNaN(monday.getTime()) || monday.getDay() !== 1) {
+    throw new Error("Choose a Monday as the start of your week.");
+  }
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeText)) throw new Error("Choose a daily start time.");
+  const [hour, minute] = timeText.split(":").map(Number);
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Weekly Reset//Planner//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Weekly Reset"];
+  let count = 0;
+  const dateTime = (date, offset) => localDate(date).replace(/-/g, "") + "T" + pad(Math.floor(offset / 60)) + pad(offset % 60) + "00";
+  for (const [day, cell] of plan.cells.entries()) {
+    let offset = hour * 60 + minute;
+    const date = new Date(monday);
+    date.setDate(date.getDate() + day);
+    for (const task of cell.items) {
+      if (finished.has(task.id)) continue;
+      const end = offset + task.duration;
+      if (end > 1440) throw new Error(cell.day + "'s tasks would run past midnight. Choose an earlier start time.");
+      const endDate = new Date(date);
+      if (end === 1440) endDate.setDate(endDate.getDate() + 1);
+      const uid = encodeURIComponent(mondayText + "/" + task.id) + "@weekly-reset";
+      lines.push("BEGIN:VEVENT", "UID:" + uid, "DTSTAMP:" + stamp,
+        "DTSTART:" + dateTime(date, offset), "DTEND:" + dateTime(endDate, end % 1440),
+        "SUMMARY:" + escapeCalendarText(task.title),
+        "DESCRIPTION:" + escapeCalendarText(task.category || "Personal"), "END:VEVENT");
+      offset = end;
+      count++;
+    }
+  }
+  if (!count) throw new Error("There are no unfinished scheduled tasks to export.");
+  lines.push("END:VCALENDAR");
+  return {count, content: lines.map(foldCalendarLine).join("\r\n") + "\r\n"};
+}
+
+get("calendar-download").addEventListener("click", () => {
+  try {
+    const week = get("calendar-week").value;
+    const result = calendarExport(previous, completed, week, get("calendar-start").value);
+    const url = URL.createObjectURL(new Blob([result.content], {type: "text/calendar;charset=utf-8"}));
+    const link = node("a");
+    link.href = url;
+    link.download = "Weekly-Reset-" + week + ".ics";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    get("calendar-status").textContent = "Downloaded " + result.count + " events. Open the file in Apple Calendar to import them.";
+  } catch (error) {
+    get("calendar-status").textContent = error.message;
+  }
+});
+
+get("prompt").addEventListener("click", async () => {
+  const prompt = get("promptText");
+  prompt.hidden = false;
+  prompt.value = [
+    "Convert my weekly brain dump into a plain-text task list. Return only one task per line in this format: Task | minutes | due day | category.",
+    "Use Mon, Tue, Wed, Thu, Fri, Sat, Sun, or Any. Use Any when there is no stated deadline. Use positive whole minutes. Categories: School, Relief Society, or Personal.",
+    "Break large tasks into distinct steps in order. Estimate durations conservatively. Leave out fixed commitments already deducted from available time. Treat protected time as availability, not a task. Keep descriptions general.",
+    "Available minutes: " + days.map((day, i) => day + " " + minutes[i].value).join(", "),
+    "Brain dump: " + (notes.value.trim() || "[Paste your notes here]")
+  ].join("\n\n");
+  prompt.focus();
+  prompt.select();
+  try {
+    await navigator.clipboard.writeText(prompt.value);
+    get("status").textContent = "AI prompt copied.";
+  } catch {
+    get("status").textContent = "The prompt is selected. Press your copy shortcut.";
+  }
+});
+</script>
+</body>
+</html>
